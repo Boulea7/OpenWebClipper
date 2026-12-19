@@ -1,5 +1,7 @@
 # Open Web Clipper API 文档
 
+> 消息处理与 TypeScript 接口见 [后台](../src/background/index.ts) 和 [源码 API](../src/api/index.ts)。跨扩展调用仍需验证，npm 发布与 HTTP 服务属于规划内容。 参见[当前进度](../README.md)。
+
 ## 概述
 
 Open Web Clipper 提供三种 API 接入方式：

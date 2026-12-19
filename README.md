@@ -1,149 +1,58 @@
 # Open Web Clipper
 
-一个开源的网页裁剪工具，灵感来源于 Obsidian Web Clipper。提取网页内容，转换为 Markdown，支持自定义模板和灵活的 API 接口。
+简体中文 · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-## 功能特性
+受 [Obsidian Web Clipper](https://github.com/obsidianmd/obsidian-clipper) 启发的浏览器扩展原型。目标是从当前标签页提取正文和元数据，预览 Markdown，再复制或保存为 `.md` 文件。
 
-- **内容提取** - 智能提取网页正文、标题、作者、发布日期等元数据
-- **Markdown 转换** - 将 HTML 转换为 Markdown，支持 GFM 格式
-- **模板系统** - 自定义模板，支持变量和 50+ 过滤器
-- **高亮功能** - 在网页上高亮重要内容
-- **AI 解释器** - 集成多种 LLM 进行智能提取
-- **多种 API** - 消息 API、NPM 包、Web API 三种接入方式
-- **跨浏览器** - 支持 Chrome、Firefox、Safari、Edge
+**当前进度**　源码可供开发，干净检出仍缺构建资源。下方步骤用于定位问题和验收修复。商店发布、云存储和 AI 解释器仍在规划中。
 
-## 快速开始
+## 从源码构建
 
-### 安装扩展
+准备 Node.js 和 npm，按浏览器选择构建命令。`npm run build` 会依次构建三个目标。
 
-从浏览器商店安装（即将发布）：
-- Chrome Web Store
-- Firefox Add-ons
-- Safari Extensions
-- Edge Add-ons
-
-### 从源码构建
-
-```bash
-# 克隆仓库
+```sh
 git clone https://github.com/Boulea7/OpenWebClipper.git
 cd OpenWebClipper
-
-# 安装依赖
 npm install
-
-# 开发模式
-npm run dev          # Chrome
-npm run dev:firefox  # Firefox
-npm run dev:safari   # Safari
-
-# 生产构建
-npm run build
+npm run build:chrome
 ```
 
-### 加载扩展
+| [Webpack](webpack.config.js) | npm (watch) | npm (production) | 📁 |
+| --- | --- | --- | --- |
+| Chrome / Edge | `npm run dev` | `npm run build:chrome` | `dist/` |
+| Firefox | `npm run dev:firefox` | `npm run build:firefox` | `dist_firefox/` |
+| Safari | `npm run dev:safari` | `npm run build:safari` | `dist_safari/` |
 
-**Chrome/Edge:**
-1. 打开 `chrome://extensions`
-2. 启用"开发者模式"
-3. 点击"加载已解压的扩展程序"
-4. 选择 `dist` 目录
+构建前先检查 `src/icons/`。Webpack 要复制该目录，但仓库未包含图标。清单和弹窗还分别引用了 `content.css` 和 `popup.css`，现有入口没有导入样式。加载前请核对产物，Safari 一栏仅表示打包目标。
 
-**Firefox:**
-1. 打开 `about:debugging#/runtime/this-firefox`
-2. 点击"临时载入附加组件"
-3. 选择 `dist_firefox/manifest.json`
+## 验收一次剪藏
 
-## API 集成
+1. 产物齐全后，在 `chrome://extensions` 或 `edge://extensions` 开启开发者模式，加载已解压的 `dist/`。Firefox 在 `about:debugging#/runtime/this-firefox` 临时载入 `dist_firefox/manifest.json`。
+2. 打开一篇带小标题和粗体的长文，点击扩展图标。核对标题、网址和正文前 500 个字符。若只显示标题和网址，可能是回退信息。后台通过 `sender.tab?.id` 找标签页，弹窗请求缺少该值时会返回 `No active tab`。
+3. 点击 **Copy**，再填写 **Note Name** 并点击 **Save**。比较剪贴板和下载文件，两者都应包含预览截断处之后的内容，并保留标题与粗体标记。
 
-### 消息 API（推荐）
+## 模板与接口
 
-其他浏览器扩展可通过消息通信调用：
+弹窗直接导出原始 Markdown，切换模板不会改写输出。下面的 TypeScript 示例以 `src/` 为导入起点，展示模板引擎和预期结果。
 
-```javascript
-chrome.runtime.sendMessage(
-  OPEN_WEB_CLIPPER_ID,
-  { action: 'clip', data: { url: 'https://example.com' } },
-  (response) => console.log(response)
-);
+```ts
+import { TemplateEngine } from './core/template'
+
+const engine = new TemplateEngine()
+engine.render('# {{title|upper}}\n\n{{content}}', {
+  title: 'Notes',
+  content: '**Hello**'
+})
 ```
-
-### NPM 包
-
-```bash
-npm install open-web-clipper
-```
-
-```typescript
-import { clip, extract, toMarkdown } from 'open-web-clipper';
-
-const result = await clip('https://example.com');
-console.log(result.markdown);
-```
-
-### Web API
-
-```bash
-# 启动本地服务器
-npx open-web-clipper serve
-
-# 调用 API
-curl -X POST http://localhost:3456/api/clip \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com"}'
-```
-
-## 模板语法
 
 ```markdown
----
-title: {{title}}
-source: {{url}}
-date: {{date|date:"YYYY-MM-DD"}}
----
+# NOTES
 
-# {{title}}
-
-{{content}}
+**Hello**
 ```
 
-查看 [模板文档](docs/TEMPLATE.md) 了解更多。
+正文提取使用 DOMParser，转换靠正则替换。Defuddle、Turndown 和 GFM 插件尚未接入，复杂排版需要手动检查。[源码 API](src/api/index.ts) 和[消息处理](src/background/index.ts) 已有实现，跨扩展调用仍需验证。仓库未提供 HTTP 服务，构建库所需的 `tsconfig.lib.json` 也缺失。
 
-## 文档
+以下中文设计文档包含规划中的功能。项目在包元数据中声明 [MIT](LICENSE)。
 
-- [架构设计](docs/ARCHITECTURE.md)
-- [API 文档](docs/API.md)
-- [模板语法](docs/TEMPLATE.md)
-
-## 技术栈
-
-- TypeScript 5.x
-- Webpack 5
-- webextension-polyfill
-- defuddle（内容提取）
-- turndown（Markdown 转换）
-- dayjs（日期处理）
-
-## 参考项目
-
-- [Obsidian Web Clipper](https://github.com/obsidianmd/obsidian-clipper) - 官方 Obsidian 裁剪器
-
-## 路线图
-
-- [x] 基础架构搭建
-- [x] 核心提取和转换模块
-- [x] 模板系统
-- [ ] 消息 API
-- [ ] 本地 Web API
-- [ ] NPM 包发布
-- [ ] AI Interpreter
-- [ ] 云端存储适配
-- [ ] 发布到浏览器商店
-
-## 贡献
-
-欢迎贡献代码、提交 Issue 或功能建议！
-
-## License
-
-MIT
+[架构](docs/ARCHITECTURE.md) · [API](docs/API.md) · [模板](docs/TEMPLATE.md) · [参与贡献](CONTRIBUTING.md)

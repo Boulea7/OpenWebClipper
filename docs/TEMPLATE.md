@@ -1,5 +1,7 @@
 # Open Web Clipper 模板语法文档
 
+> 本文包含设计中的语法。实际可用的变量和过滤器见 [模板引擎](../src/core/template/index.ts)。当前弹窗复制和保存时不会套用模板。 参见[当前进度](../README.md)。
+
 ## 概述
 
 模板系统允许你自定义裁剪内容的格式。模板使用 `{{variable}}` 语法引用变量，并可以通过过滤器 `{{variable|filter}}` 转换值。

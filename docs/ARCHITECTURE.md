@@ -1,5 +1,7 @@
 # Open Web Clipper 架构设计文档
 
+> 本文描述目标架构，目录、依赖和发布方式可能尚未实现。当前构建入口见 [Webpack 配置](../webpack.config.js)。 参见[当前进度](../README.md)。
+
 ## 概述
 
 Open Web Clipper 是一个开源的网页裁剪工具，灵感来源于 Obsidian Web Clipper。它可以提取网页正文内容和元数据，转换为 Markdown 格式，并提供灵活的 API 接口供其他工具集成。
