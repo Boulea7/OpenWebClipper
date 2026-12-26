@@ -20,34 +20,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Type-check and compile core modules
-        run: |
-          cat > tsconfig.ci.json <<'JSON'
-          {
-            "extends": "./tsconfig.json",
-            "compilerOptions": {
-              "types": [],
-              "module": "CommonJS",
-              "moduleResolution": "node",
-              "outDir": "./build"
-            },
-            "include": ["src/core/**/*.ts"]
-          }
-          JSON
-          npm exec --yes --ignore-scripts --package=typescript@5.9.3 -- tsc -p tsconfig.ci.json
-      - name: Check Markdown conversion and template rendering
-        run: |
-          node <<'JS'
-          const assert = require('node:assert/strict');
-          const { MarkdownConverter } = require('./build/core/converter');
-          const { TemplateEngine } = require('./build/core/template');
-
-          const html = '<h2>Notes</h2><p><strong>Hello</strong> &amp; <a href="https://example.org/">link</a></p>';
-          const markdown = new MarkdownConverter().convert(html);
-          assert.equal(markdown, '## Notes\n\n**Hello** & [link](https://example.org/)');
-
-          const engine = new TemplateEngine();
-          const clip = { title: 'Notes', content: '**Hello**' };
-          assert.equal(engine.render('# {{title|upper}}\n\n{{content}}', clip), '# NOTES\n\n**Hello**');
-          assert.equal(engine.render('By {{metadata.author}}', clip), 'By ');
-          JS
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the library and all three extensions, then test the outputs
+        run: npm test

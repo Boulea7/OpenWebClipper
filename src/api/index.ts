@@ -15,11 +15,11 @@ import type {
   ConvertOptions,
   ClipOptions,
   ClipResult,
-} from '@/types';
+} from '../types';
 
-import { ContentExtractor } from '@/core/extractor';
-import { MarkdownConverter } from '@/core/converter';
-import { TemplateEngine } from '@/core/template';
+import { ContentExtractor } from '../core/extractor';
+import { MarkdownConverter } from '../core/converter';
+import { TemplateEngine } from '../core/template';
 
 /**
  * Main Clipper API class
@@ -119,11 +119,11 @@ export const render = clipper.render.bind(clipper);
 export const clip = clipper.clip.bind(clipper);
 
 // Re-export types
-export * from '@/types';
+export * from '../types';
 
 // Re-export individual modules for advanced usage
-export { ContentExtractor } from '@/core/extractor';
-export { MarkdownConverter } from '@/core/converter';
-export { TemplateEngine } from '@/core/template';
-export { FilterProcessor } from '@/core/template/filters';
-export { VariableProcessor } from '@/core/template/variables';
+export { ContentExtractor } from '../core/extractor';
+export { MarkdownConverter } from '../core/converter';
+export { TemplateEngine } from '../core/template';
+export { FilterProcessor } from '../core/template/filters';
+export { VariableProcessor } from '../core/template/variables';

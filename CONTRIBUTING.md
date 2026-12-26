@@ -13,8 +13,8 @@ Start with the [build and clipping checks](README.en.md) or [中文说明](READM
 
 ## Check a change
 
-Run `npm install` and the target build, for example `npm run build:firefox`. Check [Webpack output](webpack.config.js) against the [Chrome](src/manifest.chrome.json), [Firefox](src/manifest.firefox.json) or [Safari](src/manifest.safari.json) manifest. Webpack cleans the target directory on build. Keep test fixtures outside it.
+With Node.js 24, run `npm ci --ignore-scripts` and `npm test`. The tests load the CommonJS library from `build/lib/`, check Markdown and templates, and inspect all three production bundles. They also exercise popup tab selection with a simulated browser. Try a real page using the README steps before changing browser integration.
 
-If missing assets block loading, record the first error and which checks remain untested. The current [package scripts](package.json) reference Jest without a declared Jest dependency and a library build without its TypeScript configuration. Neither script provides a ready-made verification path in a fresh checkout.
+Use `npm run build:firefox` for a single target or `npm run build:lib` for the library and type declarations. Webpack cleans each browser output directory on build. Keep fixtures outside those directories. The icon source is [src/icon.svg](src/icon.svg). If it changes, export PNGs at 16, 32, 48 and 128 pixels into [src/icons/](src/icons/).
 
 For a pull request, include the affected target, reproduction steps, expected and actual output, and commands run. A small synthetic HTML example and the resulting Markdown are especially useful for conversion changes. Describe any changes to host access, external messages or download permissions. Keep design notes and working examples clearly distinguished.

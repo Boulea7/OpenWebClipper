@@ -4,7 +4,7 @@
  * Provides filters for transforming variable values in templates.
  */
 
-import type { FilterFunction } from '@/types';
+import type { FilterFunction } from '../../types';
 
 export class FilterProcessor {
   private filters: Map<string, FilterFunction>;

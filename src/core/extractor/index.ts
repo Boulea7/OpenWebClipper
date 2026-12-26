@@ -4,7 +4,7 @@
  * Extracts content and metadata from web pages using defuddle library.
  */
 
-import type { ExtractOptions, ExtractedContent } from '@/types';
+import type { ExtractOptions, ExtractedContent } from '../../types';
 
 // Will use defuddle for content extraction
 // import { defuddle } from 'defuddle';

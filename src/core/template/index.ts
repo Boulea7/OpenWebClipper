@@ -4,7 +4,7 @@
  * Processes templates with variable substitution and filters.
  */
 
-import type { Template } from '@/types';
+import type { Template } from '../../types';
 import { FilterProcessor } from './filters';
 import { VariableProcessor } from './variables';
 

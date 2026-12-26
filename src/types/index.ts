@@ -137,15 +137,17 @@ export interface InterpreterModel {
 }
 
 // Message types for extension communication
-export type MessageAction =
-  | 'clip'
-  | 'extract'
-  | 'toMarkdown'
-  | 'render'
-  | 'getContent'
-  | 'getHighlights'
-  | 'interpret'
-  | 'save';
+const messageActions = [
+  'clip', 'extract', 'toMarkdown', 'render', 'getContent', 'getHighlights', 'interpret', 'save',
+  'getPageContent', 'clipSelection', 'quickClip', 'highlight',
+] as const;
+
+export type MessageAction = typeof messageActions[number];
+
+export function isMessage(value: unknown): value is Message {
+  return typeof value === 'object' && value !== null && 'action' in value
+    && messageActions.some(action => action === value.action);
+}
 
 export interface Message {
   action: MessageAction;

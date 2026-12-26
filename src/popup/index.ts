@@ -4,8 +4,9 @@
  * Main UI logic for the extension popup.
  */
 
+import './popup.scss';
 import browser from 'webextension-polyfill';
-import type { ExtractedContent, Template } from '@/types';
+import type { ExtractedContent, Message, MessageResponse, Template } from '@/types';
 
 // DOM Elements
 const pageTitle = document.getElementById('page-title') as HTMLHeadingElement;
@@ -46,7 +47,7 @@ async function init(): Promise<void> {
  */
 async function loadTemplates(): Promise<void> {
   const storage = await browser.storage.local.get('templates');
-  templates = storage.templates || getDefaultTemplates();
+  templates = Array.isArray(storage.templates) ? storage.templates : getDefaultTemplates();
 
   // Populate template select
   templateSelect.innerHTML = '';
@@ -85,13 +86,15 @@ function getDefaultTemplates(): Template[] {
  */
 async function loadPageContent(): Promise<void> {
   try {
-    const response = await browser.runtime.sendMessage({ action: 'getContent' });
+    const response = await browser.runtime.sendMessage<Message, MessageResponse<ExtractedContent>>({
+      action: 'getContent',
+    });
 
-    if (!response.success) {
+    if (!response.success || !response.data) {
       throw new Error(response.error || 'Failed to get content');
     }
 
-    currentContent = response.data as ExtractedContent;
+    currentContent = response.data;
     updateUI();
   } catch (error) {
     console.error('Failed to load page content:', error);
@@ -102,13 +105,18 @@ async function loadPageContent(): Promise<void> {
       pageTitle.textContent = tab.title || 'Unknown';
       pageUrl.textContent = tab.url || '';
 
-      if (tab.favIconUrl) {
-        pageFavicon.innerHTML = `<img src="${tab.favIconUrl}" alt="" width="16" height="16">`;
-      }
+      if (tab.favIconUrl) showFavicon(tab.favIconUrl);
     }
 
     showError('Could not extract page content. Make sure the page is fully loaded.');
   }
+}
+
+function showFavicon(url: string): void {
+  const icon = new Image(16, 16);
+  icon.alt = '';
+  icon.src = url;
+  pageFavicon.replaceChildren(icon);
 }
 
 /**
@@ -121,9 +129,7 @@ function updateUI(): void {
   pageTitle.textContent = currentContent.title || 'Untitled';
   pageUrl.textContent = currentContent.url;
 
-  if (currentContent.favicon) {
-    pageFavicon.innerHTML = `<img src="${currentContent.favicon}" alt="" width="16" height="16">`;
-  }
+  if (currentContent.favicon) showFavicon(currentContent.favicon);
 
   // Update note name
   noteNameInput.value = sanitizeFileName(currentContent.title);
@@ -192,13 +198,21 @@ async function handleSave(): Promise<void> {
     const blob = new Blob([currentContent.markdown], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
 
-    await browser.downloads.download({
-      url,
-      filename: `${filename}.md`,
-      saveAs: true,
-    });
-
-    showSuccess('Saved successfully!');
+    try {
+      if (browser.downloads?.download) {
+        await browser.downloads.download({ url, filename: `${filename}.md`, saveAs: true });
+      } else {
+        // Safari web extensions lack the downloads API.
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${filename}.md`;
+        link.click();
+      }
+      showSuccess('Download requested');
+    } finally {
+      // Let the browser start reading the blob before releasing the URL.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
   } catch (error) {
     console.error('Failed to save:', error);
     showError('Failed to save file');

@@ -4,8 +4,9 @@
  * Runs in the context of web pages to extract content and handle highlights.
  */
 
+import './content.css';
 import browser from 'webextension-polyfill';
-import type { ExtractedContent, Message } from '@/types';
+import { isMessage, type ExtractedContent } from '@/types';
 import { ContentExtractor } from '@/core/extractor';
 import { MarkdownConverter } from '@/core/converter';
 
@@ -16,7 +17,9 @@ const converter = new MarkdownConverter();
 /**
  * Listen for messages from background script
  */
-browser.runtime.onMessage.addListener(async (message: Message) => {
+browser.runtime.onMessage.addListener(async (message: unknown) => {
+  if (!isMessage(message)) return { success: false, error: 'Invalid message' };
+
   switch (message.action) {
     case 'getPageContent':
       return getPageContent();
@@ -120,27 +123,4 @@ function handleHighlight(data: { color?: string }): { success: boolean } {
   }
 }
 
-/**
- * Inject highlight styles
- */
-function injectStyles(): void {
-  if (document.getElementById('owc-styles')) return;
-
-  const style = document.createElement('style');
-  style.id = 'owc-styles';
-  style.textContent = `
-    .owc-highlight {
-      background-color: #ffff00;
-      padding: 0 2px;
-      border-radius: 2px;
-    }
-    .owc-highlight:hover {
-      cursor: pointer;
-    }
-  `;
-  document.head.appendChild(style);
-}
-
-// Initialize
-injectStyles();
 console.log('Open Web Clipper content script loaded');

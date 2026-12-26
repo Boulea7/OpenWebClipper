@@ -5,7 +5,7 @@
  */
 
 import browser from 'webextension-polyfill';
-import type { Message, MessageResponse, ExtractedContent, ClipOptions } from '@/types';
+import { isMessage, type Message, type MessageResponse, type ExtractedContent, type ClipOptions } from '@/types';
 import { Clipper } from '@/api';
 
 // Initialize clipper instance
@@ -15,7 +15,9 @@ const clipper = new Clipper();
  * Handle messages from content scripts and popup
  */
 browser.runtime.onMessage.addListener(
-  async (message: Message, sender): Promise<MessageResponse> => {
+  async (message: unknown, sender: browser.Runtime.MessageSender): Promise<MessageResponse> => {
+    if (!isMessage(message)) return { success: false, error: 'Invalid message' };
+
     try {
       switch (message.action) {
         case 'clip':
@@ -30,8 +32,14 @@ browser.runtime.onMessage.addListener(
         case 'render':
           return handleRender(message.data as { template: string; variables: Record<string, unknown> });
 
-        case 'getContent':
+        case 'getContent': {
+          // A toolbar popup has no sender tab. Only our own popup may select the active tab.
+          if (sender.id === browser.runtime.id && sender.url === browser.runtime.getURL('popup.html')) {
+            const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+            return await handleGetContent(tab?.id);
+          }
           return await handleGetContent(sender.tab?.id);
+        }
 
         default:
           return { success: false, error: `Unknown action: ${message.action}` };
@@ -49,12 +57,14 @@ browser.runtime.onMessage.addListener(
  * Handle external messages from other extensions
  */
 browser.runtime.onMessageExternal.addListener(
-  async (message: Message, sender): Promise<MessageResponse> => {
+  async (message: unknown, sender: browser.Runtime.MessageSender): Promise<MessageResponse> => {
+    if (!isMessage(message)) return { success: false, error: 'Invalid message' };
+
     // Validate sender (optional - could whitelist specific extension IDs)
     console.log(`External message from: ${sender.id}`);
 
     // Process the message same as internal messages
-    return browser.runtime.sendMessage(message);
+    return browser.runtime.sendMessage<Message, MessageResponse>(message);
   }
 );
 
@@ -94,7 +104,7 @@ function handleRender(data: { template: string; variables: Record<string, unknow
  * Handle getContent action - get content from active tab
  */
 async function handleGetContent(tabId?: number): Promise<MessageResponse<ExtractedContent>> {
-  if (!tabId) {
+  if (tabId === undefined) {
     return { success: false, error: 'No active tab' };
   }
 
