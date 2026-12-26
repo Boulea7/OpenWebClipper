@@ -4,7 +4,7 @@
  * Converts HTML to Markdown using turndown library.
  */
 
-import type { ConvertOptions } from '@/types';
+import type { ConvertOptions } from '../../types';
 
 // Will use turndown for HTML to Markdown conversion
 // import TurndownService from 'turndown';

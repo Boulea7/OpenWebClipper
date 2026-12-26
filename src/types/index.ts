@@ -137,15 +137,38 @@ export interface InterpreterModel {
 }
 
 // Message types for extension communication
-export type MessageAction =
-  | 'clip'
-  | 'extract'
-  | 'toMarkdown'
-  | 'render'
-  | 'getContent'
-  | 'getHighlights'
-  | 'interpret'
-  | 'save';
+const messageActions = [
+  'clip', 'extract', 'toMarkdown', 'render', 'getContent', 'getHighlights', 'interpret', 'save',
+  'getPageContent', 'clipSelection', 'quickClip', 'highlight',
+] as const;
+
+export type MessageAction = typeof messageActions[number];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isMessage(value: unknown): value is Message {
+  if (!isRecord(value) || !messageActions.some(action => action === value.action)) return false;
+  const { action, data } = value;
+  switch (action) {
+    case 'clip':
+      return isRecord(data) && typeof data.url === 'string'
+        && (data.options === undefined || isRecord(data.options));
+    case 'extract':
+      return isRecord(data) && typeof data.html === 'string' && typeof data.url === 'string';
+    case 'toMarkdown':
+      return isRecord(data) && typeof data.html === 'string';
+    case 'render':
+      return isRecord(data) && typeof data.template === 'string' && isRecord(data.variables);
+    case 'clipSelection':
+      return isRecord(data) && typeof data.text === 'string';
+    case 'highlight':
+      return isRecord(data) && (data.color === undefined || typeof data.color === 'string');
+    default:
+      return true;
+  }
+}
 
 export interface Message {
   action: MessageAction;

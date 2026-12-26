@@ -2,17 +2,15 @@
 
 > 消息处理与 TypeScript 接口见 [后台](../src/background/index.ts) 和 [源码 API](../src/api/index.ts)。跨扩展调用仍需验证，npm 发布与 HTTP 服务属于规划内容。 参见[当前进度](../README.md)。
 
-## 概述
-
-Open Web Clipper 提供三种 API 接入方式：
+## 接口状态
 
 1. **消息 API** - 浏览器扩展间通信
 2. **NPM 包** - Node.js / 前端项目集成
-3. **Web API** - HTTP REST 接口
+3. **Web API** - HTTP REST 接口仍在规划中
 
 ## 消息 API
 
-最轻量的集成方式，适用于其他浏览器扩展调用。
+最轻量的集成方式，跨扩展调用仍待实测。
 
 ### 基本用法
 
@@ -24,8 +22,8 @@ const CLIPPER_EXTENSION_ID = 'your-extension-id';
 chrome.runtime.sendMessage(
   CLIPPER_EXTENSION_ID,
   {
-    action: 'clip',
-    data: { url: 'https://example.com' }
+    action: 'toMarkdown',
+    data: { html: '<strong>Hello</strong>' }
   },
   (response) => {
     if (response.success) {
@@ -39,7 +37,7 @@ chrome.runtime.sendMessage(
 
 ### 支持的 Actions
 
-#### `clip` - 完整裁剪
+#### `clip` - 完整裁剪（URL 抓取待实现）
 
 ```typescript
 {
@@ -123,68 +121,35 @@ chrome.runtime.sendMessage(
 }
 ```
 
-## NPM 包
+## 本地 npm 包
 
-适用于 Node.js 后端或前端项目。
+在仓库根目录执行 `npm ci --ignore-scripts` 和 `npm pack`，再在调用方项目中用 `npm install <生成的 tgz 文件路径>` 安装。
 
-### 安装
-
-```bash
-npm install open-web-clipper
-```
-
-### 基本用法
+### Node.js 中的转换与模板
 
 ```typescript
-import { clip, extract, toMarkdown, render } from 'open-web-clipper';
+import { toMarkdown, render } from 'open-web-clipper';
 
-// 完整裁剪
-const result = await clip('https://example.com', {
-  template: '# {{title}}\n\n{{content}}'
-});
-console.log(result.content);
-
-// 仅提取
-const content = await extract({ url: 'https://example.com' });
-console.log(content.title, content.author);
-
-// HTML 转 Markdown
-const md = toMarkdown('<h1>Hello</h1><p>World</p>');
-console.log(md); // # Hello\n\nWorld
-
-// 渲染模板
-const output = render('Hello {{name}}!', { name: 'World' });
-console.log(output); // Hello World!
+const content = toMarkdown('<p><strong>Hello</strong></p>');
+console.log(render('# {{title}}\n\n{{content}}', { title: 'Notes', content }));
+// # Notes\n\n**Hello**
 ```
 
-### 高级用法
+### 带 DOMParser 的浏览器环境
+
+`extract` 需要传入 HTML，并依赖当前环境的 `DOMParser`。下例中的 `url` 用于解析相对路径。包本身不下载网页，单独调用 `extract({ url })` 或 `clip(url)` 暂不可用。
 
 ```typescript
-import { ContentExtractor, MarkdownConverter, TemplateEngine } from 'open-web-clipper';
+import { extract, toMarkdown } from 'open-web-clipper';
 
-// 自定义提取器
-const extractor = new ContentExtractor();
-const content = await extractor.extract({
-  html: '<html>...</html>',
-  url: 'https://example.com',
-  selector: 'article'  // 仅提取 article 内容
+const page = await extract({
+  html: '<html><title>Notes</title><body><article><p>Hello</p></article></body></html>',
+  url: 'https://example.org/'
 });
-
-// 自定义转换选项
-const converter = new MarkdownConverter();
-const md = converter.convert(html, {
-  headingStyle: 'atx',
-  bulletListMarker: '-',
-  codeBlockStyle: 'fenced'
-});
-
-// 自定义模板引擎
-const engine = new TemplateEngine();
-engine.registerFilter('reverse', (value) => String(value).split('').reverse().join(''));
-const output = engine.render('{{title|reverse}}', { title: 'Hello' });
+console.log(page.title, toMarkdown(page.content));
 ```
 
-## Web API
+## Web API（规划中）
 
 通过本地 HTTP 服务器提供 REST API。
 

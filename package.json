@@ -2,8 +2,9 @@
   "name": "open-web-clipper",
   "version": "0.1.0",
   "description": "Open source web clipper with flexible API support. Capture web pages as Markdown with customizable templates.",
-  "main": "dist/api/index.js",
-  "types": "dist/api/index.d.ts",
+  "main": "build/lib/api/index.js",
+  "types": "build/lib/api/index.d.ts",
+  "files": ["build/lib"],
   "scripts": {
     "dev": "npm run dev:chrome",
     "dev:chrome": "webpack --watch --env BROWSER=chrome --mode development",
@@ -14,9 +15,10 @@
     "build:firefox": "webpack --env BROWSER=firefox --mode production",
     "build:safari": "webpack --env BROWSER=safari --mode production",
     "build:lib": "tsc -p tsconfig.lib.json",
+    "prepack": "npm run build:lib",
     "lint": "eslint src/**/*.ts",
     "lint:fix": "eslint src/**/*.ts --fix",
-    "test": "jest",
+    "test": "npm run build:lib && npm run build && node --test",
     "clean": "rm -rf dist dist_firefox dist_safari"
   },
   "keywords": [
@@ -60,7 +62,6 @@
   },
   "dependencies": {
     "dayjs": "^1.11.13",
-    "defuddle": "^0.6.6",
     "dompurify": "^3.0.9",
     "highlight.js": "^11.11.1",
     "lucide": "^0.359.0",

@@ -1,0 +1,8 @@
+.owc-highlight {
+  background-color: #ffff00;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.owc-highlight:hover {
+  cursor: pointer;
+}
