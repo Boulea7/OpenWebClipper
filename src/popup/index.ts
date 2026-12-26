@@ -145,8 +145,10 @@ function updatePreview(): void {
   if (!currentContent) return;
 
   // Show first 500 characters of markdown
-  const preview = currentContent.markdown.slice(0, 500);
-  previewContent.innerHTML = `<pre>${escapeHtml(preview)}${currentContent.markdown.length > 500 ? '...' : ''}</pre>`;
+  const preview = document.createElement('pre');
+  const { markdown } = currentContent;
+  preview.textContent = markdown.slice(0, 500) + (markdown.length > 500 ? '...' : '');
+  previewContent.replaceChildren(preview);
 }
 
 /**
@@ -241,7 +243,10 @@ function showSuccess(message: string): void {
  * Show error message
  */
 function showError(message: string): void {
-  previewContent.innerHTML = `<p class="error">${escapeHtml(message)}</p>`;
+  const error = document.createElement('p');
+  error.className = 'error';
+  error.textContent = message;
+  previewContent.replaceChildren(error);
 }
 
 /**
@@ -253,15 +258,6 @@ function sanitizeFileName(name: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 200);
-}
-
-/**
- * Escape HTML
- */
-function escapeHtml(text: string): string {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 // Initialize when DOM is ready

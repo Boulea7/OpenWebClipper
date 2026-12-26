@@ -3,7 +3,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
-const { toMarkdown, render } = require('..');
+const { toMarkdown, render, isMessage } = require('..');
 
 test('library converts headings, emphasis, entities and links', () => {
   const html = '<h2>Notes</h2><p><strong>Hello</strong> &amp; <a href="https://example.org/">link</a></p>';
@@ -14,6 +14,23 @@ test('library renders filters and missing fields', () => {
   const clip = { title: 'Notes', content: '**Hello**' };
   assert.equal(render('# {{title|upper}}\n\n{{content}}', clip), '# NOTES\n\n**Hello**');
   assert.equal(render('By {{metadata.author}}', clip), 'By ');
+});
+
+test('message handlers require the fields they consume', () => {
+  for (const [action, data] of Object.entries({
+    clip: { url: 'https://example.org/' },
+    extract: { html: '<p>Text</p>', url: 'https://example.org/' },
+    toMarkdown: { html: '<b>Text</b>' },
+    render: { template: '{{title}}', variables: {} },
+    clipSelection: { text: 'Text' },
+    highlight: { color: 'yellow' },
+  })) {
+    assert.equal(isMessage({ action, data }), true);
+    assert.equal(isMessage({ action }), false);
+    assert.equal(isMessage({ action, data: [] }), false);
+  }
+  assert.equal(isMessage({ action: 'highlight', data: { color: 1 } }), false);
+  assert.equal(isMessage({ action: 'unknown' }), false);
 });
 
 for (const [browser, dir] of Object.entries({ chrome: 'dist', firefox: 'dist_firefox', safari: 'dist_safari' })) {
@@ -32,7 +49,10 @@ for (const [browser, dir] of Object.entries({ chrome: 'dist', firefox: 'dist_fir
     const background = manifest.background;
     const scripts = background.scripts ?? [background.service_worker];
     for (const name of scripts) assert.ok(asset(name).length);
+    assert.ok(manifest.content_scripts.length);
     for (const entry of manifest.content_scripts) {
+      assert.ok(entry.js.includes('content.js'));
+      assert.ok(entry.css.includes('content.css'));
       for (const name of entry.js) assert.ok(asset(name).length);
       for (const name of entry.css) assert.match(asset(name).toString(), /\.owc-highlight/);
     }

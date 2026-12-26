@@ -1,13 +1,10 @@
 /**
  * Content Extractor Module
  *
- * Extracts content and metadata from web pages using defuddle library.
+ * Extracts content and metadata from HTML with the browser DOM.
  */
 
 import type { ExtractOptions, ExtractedContent } from '../../types';
-
-// Will use defuddle for content extraction
-// import { defuddle } from 'defuddle';
 
 export class ContentExtractor {
   /**
@@ -34,6 +31,9 @@ export class ContentExtractor {
    * Extract content from HTML string
    */
   private extractFromHtml(html: string, url: string): ExtractedContent {
+    if (typeof DOMParser === 'undefined') {
+      throw new Error('HTML extraction requires a DOMParser. Use toMarkdown for HTML conversion in Node.js.');
+    }
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
 
